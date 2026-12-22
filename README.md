@@ -50,28 +50,47 @@ structured reports:
 | [`spec-implementer`](.github/agents/spec-implementer.agent.md) | Orchestrates the task loop, independently verifies work, and records progress. | Select it after the PRD is finalized. |
 | [`spec-task-worker`](.github/agents/spec-task-worker.agent.md) | Implements and tests exactly one task, then returns a `TASK_REPORT`. | Started by the implementer in a fresh subagent session; not selected directly. |
 
-```text
-Your idea
-   |
-   v
-PRD writer -----> Reviewer (review pass)
-   |                  |
-   +------ PRD <------+
-            |
-            v
-Reviewer + your explicit approval
-            |
-            v
-Finalized PRD + approval lock
-            |
-            v
-Implementer <----> Progress file
-   |
-   +--> Fresh task worker --> TASK_REPORT
-   |                              |
-   +<--- independent verification-+
-   |
-   +--> next task, pause, or stop
+```mermaid
+flowchart TD
+    subgraph Define["1. Define and approve"]
+        direction TB
+        idea(["Your idea"]) --> writer["PRD writer<br/>Drafts or amends the PRD"]
+        writer -->|PRD| reviewer["Reviewer<br/>Reviews and resolves open decisions"]
+        reviewer --> approval{"You approve<br/>the PRD?"}
+        approval -->|Request changes| writer
+        approval -->|Approve| finalized["Finalized PRD<br/>+ approval lock"]
+    end
+
+    subgraph Build["2. Implement and verify"]
+        direction TB
+        finalized --> implementer["Implementer<br/>Selects one task"]
+        implementer <--> progress[("Progress file")]
+        implementer --> worker["Fresh task worker<br/>Implements one task"]
+        worker --> report["TASK_REPORT"]
+        report --> verify["Implementer independently<br/>verifies the work"]
+        verify -->|Pass| continue{"Continue?"}
+        continue -->|Next task| implementer
+        continue -->|Pause or stop| paused(["Pause / stop"])
+        verify -->|"Fail: retry (up to 3 attempts)"| worker
+        verify -->|"Blocked or attempts exhausted"| guidance["Ask for guidance"]
+        guidance --> paused
+    end
+
+    classDef start fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e,stroke-width:2px
+    classDef agent fill:#eef2ff,stroke:#6366f1,color:#312e81
+    classDef decision fill:#fff7ed,stroke:#f97316,color:#7c2d12,stroke-width:2px
+    classDef artifact fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    classDef verify fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef stop fill:#f1f5f9,stroke:#64748b,color:#1e293b
+
+    class idea start
+    class writer,reviewer,implementer,worker agent
+    class approval,continue decision
+    class finalized,progress,report artifact
+    class verify verify
+    class guidance warning
+    class paused stop
 ```
 
 The fresh worker session limits the context carried from previous tasks. The
