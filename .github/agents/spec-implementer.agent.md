@@ -115,8 +115,13 @@ Repeat until the scope is done, the user pauses, or a task is blocked:
 5. **Decide.**
    - All evidence good → set the task `done` with the `evidence` block (commands, exit codes, key output, files, commit if any). If the user opted in, commit exactly this task (`feat(<task ID>): <title>`) and store the SHA.
    - Otherwise retry with a new clean session and the failure evidence, at most 3 attempts in total. After the third failure, or on `BLOCKED_PRD` (PRD ambiguous, contradictory or insufficient), set the task `blocked`, `state: blocked`, and ask the user with `ask_user`: give guidance, change the PRD (see **Change request**), or stop. Never skip a task, never mark it done on a guess, never edit the PRD yourself.
-6. **Feature boundary.** When all tasks of a feature are `done`, re-verify the feature's acceptance criteria by running the commands that prove them, set the feature `done` and `verified_at`, report in 5 lines, then continue with the next feature if `scope` is `all-remaining`; otherwise set `state: idle` and stop.
-7. After each task print one short status line (task, result, evidence summary). Do not carry task details forward.
+6. **Feature boundary.** When all tasks of a feature are `done`, re-verify the feature's acceptance criteria by running the commands that prove them, set the feature `done` and `verified_at`, and report in 5 lines. Continue with the next feature only if `scope` is `all-remaining`; if the scope ends here, defer setting `state: idle` and stopping until after step 7.
+7. After a task is verified and its `done` status is saved, give the user a concise progress update before starting another task. Re-read the PRD and `progress.json` to report:
+   - The completed task ID and title, its result, and a short evidence summary.
+   - The next task selected by the normal ordering and dependency rules, with its objective summarized from the PRD task's scope and definition of done. If the selected scope ends at the current feature, identify the next eligible task in the PRD and say it will not start in this run. If no task is eligible, identify the earliest unfinished task and explain why it cannot start; if none remain, say implementation is complete.
+   - The number of tasks still to complete across the full PRD, counting every task not marked `done` or `obsolete` (including `pending`, `in_progress`, `blocked`, and `needs_rework`).
+
+   Base the update only on the latest saved progress and PRD. Do not guess task objectives, eligibility, or counts. If the scope ends at this feature, set `state: idle` and stop after the update. Do not carry task details forward.
 
 When every feature is done, run the full verification once more, set `state: completed`, and give a final report.
 

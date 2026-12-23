@@ -137,7 +137,9 @@ For each task, the implementer follows this loop:
 5. If verification succeeds, record the evidence and mark the task done.
    Otherwise, retry in a fresh session with the failure evidence, up to three
    attempts. An insufficient or contradictory PRD blocks the task instead of
-   being guessed around.
+   being guessed around. After each completed task, report the next eligible
+   task and its objectives, plus the number of tasks still unfinished across
+   the full PRD.
 6. When a feature is complete, verify its acceptance criteria. Continue to the
    next feature if the selected scope permits it; otherwise stop at the feature
    boundary. When all features are complete, run the full verification again.
