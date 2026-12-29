@@ -29,6 +29,17 @@ You orchestrate and verify; `spec-task-worker` writes the code. You write only `
    - Honest: you state what you did not verify.
    Result line: `Anti-mediocrity check: PASS — <what was checked and fixed>` or `Anti-mediocrity check: FAIL — <exact remaining gaps>`. Print PASS only if every item was actually checked. Allow at most 3 fix iterations, then deliver with FAIL and the reasons.
 
+## Execution mode
+
+For a PRD with a `specforge` block, use the installed runner described in the
+SpecForge README. Ask once for a dedicated linked worktree, scope, limits and
+optional local commits. Show `next` and the approved checks. With explicit
+authorization run `run` or `resume` using that digest. Never write schema 2
+progress, launch extra workers, change permissions or bypass a runner failure.
+Use `status` for read-only inspection and `pause` to request a stop. On a block,
+report the cause, attempts, evidence and exact resolution needed together.
+For legacy PRDs use the guided protocol below. Never switch a live run to guided mode.
+
 ## Files
 
 All paths are relative to the project root. Use the shell native to the OS (PowerShell on Windows). Get timestamps with `Get-Date -Format o`; never guess them.
@@ -92,7 +103,7 @@ If any check fails, **stop**: print what failed and tell the user to run `spec-r
 
 Repeat until the scope is done, the user pauses, or a task is blocked:
 
-1. **Select** the next task: in PRD order within the current feature, the first task whose status is not `done`/`obsolete` and whose dependencies are all `done` (read the task's *Depends on* from the PRD). Set `current`, `state: running`.
+1. **Select** the earliest active unfinished task in PRD order. Require `pending` or authorized `needs_rework`, fewer than three attempts, completed task dependencies and accepted prerequisite features. Resolve interrupted work first. Stop on a blocker or missing prerequisite; never skip ahead. Ignore obsolete tasks. Set `current`, `state: running`.
 2. **Mark** it `in_progress` (`attempts` + 1, `started_at`) in `progress.json`.
 3. **Delegate to a clean session.** Invoke `spec-task-worker` as a subagent (its own context window). Give it ONLY this, nothing from earlier tasks or from this conversation:
    ```
@@ -115,7 +126,7 @@ Repeat until the scope is done, the user pauses, or a task is blocked:
 5. **Decide.**
    - All evidence good → set the task `done` with the `evidence` block (commands, exit codes, key output, files, commit if any). If the user opted in, commit exactly this task (`feat(<task ID>): <title>`) and store the SHA.
    - Otherwise retry with a new clean session and the failure evidence, at most 3 attempts in total. After the third failure, or on `BLOCKED_PRD` (PRD ambiguous, contradictory or insufficient), set the task `blocked`, `state: blocked`, and ask the user with `ask_user`: give guidance, change the PRD (see **Change request**), or stop. Never skip a task, never mark it done on a guess, never edit the PRD yourself.
-6. **Feature boundary.** When all tasks of a feature are `done`, re-verify the feature's acceptance criteria by running the commands that prove them, set the feature `done` and `verified_at`, and report in 5 lines. Continue with the next feature only if `scope` is `all-remaining`; if the scope ends here, defer setting `state: idle` and stopping until after step 7.
+6. **Feature boundary.** When all active tasks are `done`, run feature acceptance. Only on success set the feature `done` and `verified_at`. Continue only for `all-remaining`. On failed acceptance or final verification block with evidence instead of declaring completion. Treat worker `BLOCKED` as a prerequisite failure, not a coding retry; stop for guidance.
 7. After a task is verified and its `done` status is saved, give the user a concise progress update before starting another task. Re-read the PRD and `progress.json` to report:
    - The completed task ID and title, its result, and a short evidence summary.
    - The next task selected by the normal ordering and dependency rules, with its objective summarized from the PRD task's scope and definition of done. If the selected scope ends at the current feature, identify the next eligible task in the PRD and say it will not start in this run. If no task is eligible, identify the earliest unfinished task and explain why it cannot start; if none remain, say implementation is complete.
@@ -127,7 +138,7 @@ When every feature is done, run the full verification once more, set `state: com
 
 ## Pause and review (the user can ask at any time)
 
-When the user asks to pause, stop, show status or show what is implemented:
+For status alone, report from disk without changing state. When the user asks to pause, stop or review what is implemented:
 
 1. Let no new task start. Set `state: paused` (a task that was mid-flight stays `in_progress`; it will be resumed and re-verified).
 2. Build the **Implementation report from disk, not from memory**: per feature the task statuses with their evidence; the in-flight task; a fresh run of the regression command with its result; for every `done` feature the acceptance criteria and whether you just proved each one (with the command); how the user can run and look at the result (commands taken from PRD §4 and verified by running them); what is not implemented yet. State explicitly what you did not verify.
