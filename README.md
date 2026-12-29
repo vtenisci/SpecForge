@@ -19,12 +19,42 @@ Each iteration picks up progress from files rather than relying on one long
 conversation. SpecForge adapts that idea with an approved PRD, fresh workers
 for individual tasks, and independent verification before moving on.
 
-**First time here?** [Guided mode](#guided-mode-install-the-four-agents) needs
-only GitHub Copilot CLI and four agent files. For command-driven verification
-and execution limits, choose [automated mode](#automated-mode-keep-the-runner-and-agents-together).
-Neither mode requires SpecForge's own test suite.
+## Contents
 
-## What is a PRD?
+| I want to... | Go to |
+| --- | --- |
+| Get going in a few minutes | [Quick start](#quick-start) |
+| Understand the PRD, the agents and the workflow | [How it works](#how-it-works) |
+| Decide between guided and automated mode | [Choose how to work](#choose-how-to-work) |
+| Install, upgrade or remove SpecForge | [Install SpecForge](#install-specforge) |
+| Work with the agents in VS Code or a terminal | [Guided mode](#guided-mode) |
+| Run a whole approved plan with one command | [Automated mode](#automated-mode) |
+| Find the plan, approval and progress files | [Where your work is saved](#where-your-work-is-saved) |
+| Fix a problem | [Troubleshooting](#troubleshooting) |
+| Look up commands and the plan format | [Reference](#reference) |
+
+## Quick start
+
+1. In PowerShell 7, download SpecForge outside your project and install it:
+
+   ```powershell
+   git clone https://github.com/vtenisci/SpecForge.git
+   Set-Location SpecForge
+   ./install.ps1 -Edition Lite
+   ```
+
+2. Open **your project** in VS Code. Open the Chat view, start a new chat,
+   choose **Copilot** as the session target and select **spec-prd-writer** from
+   the agent dropdown. Describe what you want to build.
+3. Start a new chat with **spec-reviewer**. Review the plan and approve it.
+4. Start a new chat with **spec-implementer**. It builds and tests one task at a time.
+
+Prefer the terminal, or want the whole plan to run unattended? See
+[Choose how to work](#choose-how-to-work).
+
+## How it works
+
+### What is a PRD?
 
 A **Product Requirements Document** describes what to build, why it matters,
 and how to tell whether it works. It makes the agreement between you and the
@@ -35,12 +65,12 @@ open decisions and technical requirements. It also contains an ordered feature
 roadmap. Each feature has acceptance criteria and a sequence of small tasks
 with dependencies, a definition of done, tests and verification steps.
 
-For example, the [CSV import feature](#build-your-first-feature) must reject an
+For example, the [CSV import feature](#guided-mode) must reject an
 empty row without saving any data. That's an acceptance criterion. The tasks
 describe how to implement and test that behavior, including checking that valid
 imports still work.
 
-## Agent architecture
+### Agents and workflow
 
 The four [agents](.github/agents) communicate through project files and
 structured reports. Here's how they work together in guided mode:
@@ -101,172 +131,410 @@ attempt details. It inspects the code on disk instead of inheriting the previous
 conversation. The implementer checks the actual changes and reruns the tests
 before recording completion.
 
-## Choose your mode
+[Back to contents](#contents)
 
-In both modes, you describe the feature, review the PRD and approve it before
-coding starts. **Both can work through multiple tasks without asking you to
-start each one.** The difference is who controls the loop after approval.
+## Choose how to work
 
-| | Guided mode | Automated mode (local runner) |
+In every case you describe the feature, review the PRD and approve it before
+coding starts. You then make two choices.
+
+### Guided or automated mode
+
+Both modes can work through multiple tasks without asking you to start each
+one. The difference is who controls the loop after approval.
+
+| | Guided mode | Automated mode |
 | --- | --- | --- |
 | Best for | First-time use, interactive decisions or manual checks | Tasks with command-based checks and explicit time and AI usage limits |
-| After approval | Start `spec-implementer` in Copilot. | Run `node $runner run` with the approved fingerprint and scope. |
+| After approval | Start `spec-implementer`. | Run `specforge run` and confirm the commands it shows you. |
 | Task selection, checks, retries and progress | Copilot agents follow the workflow instructions. | Node.js enforces the approved sequence, runs checks and limits retries. Copilot workers only edit files. |
-| Where work happens | Your project folder | A dedicated linked Git worktree |
+| Where work happens | Your project folder | A separate Git working folder created by `specforge init` |
 | When work stops | Scope complete, pause or a blocker | The same conditions, plus exhausted limits or unexpected edits |
 
 Choose a mode **before drafting the plan**. The two modes use different progress
 formats. Don't switch modes midway through a run.
 
+### VS Code or terminal
+
+| | VS Code | Terminal |
+| --- | --- | --- |
+| Guided mode | Select the agents in the [Chat view](#start-an-agent-in-vs-code) | Start the agents with [Copilot CLI](#start-an-agent-in-a-terminal) |
+| Automated mode | Run `specforge` in the [integrated terminal](#use-automated-mode-in-vs-code) | Run `specforge` in any terminal |
+
+In guided mode you can switch between VS Code and the terminal at any stage.
+The agents pick up the plan and progress from the `specs` folder, not from the chat.
+
+[Back to contents](#contents)
+
 ## Install SpecForge
+
+### Requirements
 
 | What you need | Guided mode | Automated mode |
 | --- | --- | --- |
-| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/install-copilot-cli) with Copilot access | Required | Required |
-| Four files in [`.github/agents/`](.github/agents) | Required | Required |
-| [Git](https://git-scm.com/downloads) | Recommended, not required for a manual install | Required |
-| [Node.js](https://nodejs.org/) | Not required by SpecForge | Required, version 24 recommended |
-| [`runner/`](runner) | Not needed | Required, runs directly with Node.js |
-| SpecForge's [`test/`](test) and [`.github/workflows/`](.github/workflows) | Not needed | Not needed |
+| GitHub Copilot access | Required | Required |
+| [VS Code](https://code.visualstudio.com/) with GitHub Copilot | Required, unless you use Copilot CLI | Optional |
+| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/install-copilot-cli) | Required, unless you use VS Code | Required, even inside VS Code |
+| [Git](https://git-scm.com/downloads) | Recommended | Required |
+| [Node.js](https://nodejs.org/) | Not required by SpecForge | Required, version 24 recommended (22.13 minimum) |
+| [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) 7.4 or later | For the install script only | For the install script only |
 
-There is **no `npm install` step for SpecForge**. Its `test/` folder tests the
-framework itself. You don't need to copy or run it. Your application still
-needs its own development tools, dependencies and tests.
+There is **no `npm install` step for SpecForge**, and you don't need its `test/`
+folder. Your application still needs its own tools, dependencies and tests.
 
 ### Sign in to Copilot
 
+* In VS Code, sign in with the GitHub account that has Copilot access.
+* For Copilot CLI, start `copilot`, enter `/login` and follow the prompts. Use
+  `/exit` to return to the terminal.
+
+### Run the install script
+
+Open PowerShell 7 (`pwsh`) and download SpecForge **outside your project**:
+
 ```powershell
-copilot --version
+git clone https://github.com/vtenisci/SpecForge.git
+Set-Location SpecForge
 ```
 
-The examples use PowerShell. If you haven't signed in, start `copilot`,
-enter `/login` and follow the prompts. Use `/exit` to return to PowerShell.
-Then follow **one** installation path below.
+Then run **one** of these commands:
 
-### Guided mode: install the four agents
-
-Download the four `.agent.md` files from [the agents folder](.github/agents).
-Save the files themselves, not the GitHub web pages. Keep their original names:
-
-```text
-spec-prd-writer.agent.md
-spec-reviewer.agent.md
-spec-implementer.agent.md
-spec-task-worker.agent.md
+```powershell
+# Guided and automated mode
+./install.ps1 -Edition Full -AddToPath
 ```
 
-Copy all four to **one** location. Create the folder if needed.
+```powershell
+# Guided mode only
+./install.ps1 -Edition Lite
+```
 
-| Where you want the agents | Destination |
+| Edition | What it installs |
 | --- | --- |
-| Only this project | `.github/agents/` in your project |
-| All your projects | `~/.copilot/agents/` or `$COPILOT_HOME/agents/` if configured |
+| `Lite` | The four agents in `~/.copilot/agents/`, where both VS Code and Copilot CLI find them |
+| `Full` | The same agents, plus the runner and the `specforge` command in `~/.specforge/` |
 
-Open your project folder and start Copilot:
+`-AddToPath` changes your Windows user PATH so `specforge` works in any new
+terminal. On Linux or macOS, or if you omit it, add the `bin` folder printed by
+the script to your PATH yourself. If you set `COPILOT_HOME`, the script installs
+the agents there instead.
 
-```powershell
-Set-Location 'C:\Projects\MyApp'
-copilot
-```
+### Check the installation
 
-Enter `/agent`. Look for `spec-prd-writer`, `spec-reviewer` and
-`spec-implementer`. The fourth agent, `spec-task-worker`, runs automatically.
-Enter `/exit`, then [build your first feature](#build-your-first-feature).
-You can skip the entire automated setup.
+* **VS Code:** run **Chat: Open Customizations** from the Command Palette and
+  open the **Agents** tab. Look for the four `spec-` agents.
+* **Copilot CLI:** start `copilot` in your project folder and enter `/agent`.
+* **Full edition:** open a new terminal and run `specforge help`. Restart VS Code
+  first if you use its integrated terminal.
 
-### Automated mode: keep the runner and agents together
+You can select `spec-prd-writer`, `spec-reviewer` and `spec-implementer`.
+`spec-task-worker` is hidden from the agent dropdown because it starts automatically.
 
-Clone SpecForge once **outside your project**. This keeps the runner and its
-matching agent definitions together. You don't need to install the agents
-separately or copy any framework files into your application.
+### Upgrade or remove
 
-```powershell
-git --version
-node --version
-$forge = Join-Path $HOME 'SpecForge'
-git clone https://github.com/vtenisci/SpecForge.git $forge
-Set-Location 'C:\Projects\MyApp'
-```
+To upgrade, wait for any active run to stop, run `git pull` in the SpecForge
+folder and repeat the install command. If you customized an agent, the script
+saves your version next to it as a `.bak` file before replacing it.
 
-Already have the repository? Skip the clone and set `$forge` to its existing
-location instead, for example `$forge = 'C:\GitCopilotApp\SpecForge'`.
-Replace `C:\Projects\MyApp` with your project's root folder.
+To remove SpecForge, delete the four `spec-*.agent.md` files from the agents
+folder, the `~/.specforge` folder and its PATH entry.
 
-Continue to [Local runner](#local-runner) **before drafting the PRD**.
-The commands there use `--add-dir "$forge"` to load agents from the trusted
-SpecForge checkout for that session. Set `$forge` again in each new terminal.
-The clone includes framework tests and CI files, but the runner doesn't use them.
+<details>
+<summary>Install the agents by hand, or share them with your team</summary>
 
-## Build your first feature
+Copy the four `.agent.md` files from [the agents folder](.github/agents) to
+`~/.copilot/agents/` for all your projects. To share them with everyone who
+works on a repository, copy them to `.github/agents/` in that project and
+commit them. Avoid keeping both: in Copilot CLI, personal agents take
+precedence over project agents.
 
-These steps use **guided mode** with the four agents installed. Start in your
-project's root folder. Run **one command at a time**. Each opens
-an interactive Copilot session. Finish the step and enter `/exit` before running
-the next PowerShell command.
+</details>
 
-### 1. Describe what you want
+[Back to contents](#contents)
 
-```powershell
-copilot --agent spec-prd-writer
-```
+## Guided mode
 
-For example, in an existing app that imports CSV files, try:
+You work with one agent per stage: **writer**, **reviewer**, then
+**implementer**. Start each one in a new chat or session, in VS Code or a terminal.
+
+### Start an agent in VS Code
+
+1. Open your project's root folder with **File > Open Folder**.
+2. Open the Chat view and select **New Chat** (`+`).
+3. Open the **Session Target** control and choose **Copilot**. Don't use
+   **Local**, which VS Code is retiring and which doesn't use the same agents folder.
+4. Choose the agent for the stage from the **Agent** dropdown.
+5. Enter your request. When VS Code asks you to approve a command or edit, read
+   it before you accept.
+
+Keep all three stages in the **same folder**. If you start a session in a
+separate worktree or in the cloud, it won't see plan files you haven't committed.
+
+### Start an agent in a terminal
+
+From your project's root folder, run the command for the stage. Enter `/exit`
+when the stage is finished.
+
+| Stage | Command |
+| --- | --- |
+| Plan | `copilot --agent spec-prd-writer` |
+| Review | `copilot --agent spec-reviewer` |
+| Implement | `copilot --agent spec-implementer` |
+
+### Step 1: Describe what you want
+
+Start **spec-prd-writer**. For example, in an existing app that imports CSV files:
 
 > Use guided mode. When someone imports a CSV with an empty row, show the row
 > number and reject the import without saving any rows. Keep valid imports
 > working. Include tests for both cases.
 
-Answer the writer's questions. It creates `specs/PRD.md`, the **Product
-Requirements Document** (PRD). This is your plan: what to build, what not to
-change, the order of tasks and how to tell whether each one works.
-The writer requests an initial review. That review is not your approval.
+Answer the writer's questions. It creates `specs/PRD.md`, which describes what
+to build, what not to change, the order of tasks and how to tell whether each
+one works. The writer also requests an initial review. That review is not your approval.
 
-### 2. Review and approve the plan
+### Step 2: Review and approve the plan
 
-```powershell
-copilot --agent spec-reviewer
-```
+Start **spec-reviewer**:
 
 > Review the plan with me. Show me what happens when an import fails, how
 > we'll test it and which decisions are still open.
+
+In VS Code, open `specs/PRD.md` and press `Ctrl+Shift+V` to read it as a
+formatted preview next to the chat.
 
 Request changes if the behavior isn't right. When you're satisfied, explicitly
 approve the roadmap. The reviewer marks the PRD `finalized` and creates
 `specs/PRD.lock.json`. If the lock is missing, repeat this step before coding.
 
-### 3. Implement one feature
+### Step 3: Implement one feature
 
-```powershell
-copilot --agent spec-implementer
-```
+Start **spec-implementer**:
 
 > Start with the first unfinished feature. Stop after that feature, don't
 > commit, and show me the changed files and test results.
 
 The implementer starts a fresh worker for each task, checks the result
-independently and saves progress. It can retry a failed task up to three
-attempts **including the first**. If the plan is ambiguous, it stops for
-guidance instead of guessing. Choose `all-remaining` if you want it to
-continue across features.
+independently and saves progress. In VS Code, the workers appear as subagents
+in the chat, and you can open them to see what they did.
 
-### 4. Review the result
+It can retry a failed task up to three attempts **including the first**. If the
+plan is ambiguous, it stops for guidance instead of guessing. Ask for
+`all-remaining` if you want it to continue across features.
+
+### Step 4: Check the result
 
 Read the verification report and try the feature yourself. In the example,
 import a valid CSV, then one with an empty row. Check the reported row number
-and confirm that the failed import saved nothing. In a Git project, inspect
-`git status --short` and `git diff` as well. Open new, untracked files separately.
+and confirm that the failed import saved nothing.
 
-| While using guided mode | What to tell the implementer |
+Then review the changes. In VS Code, open the **Source Control** view, which
+lists new files too. In a terminal, use `git status --short` and `git diff`,
+and open new files separately.
+
+### Pause, resume or change the plan
+
+| What you want | What to tell the implementer |
 | --- | --- |
 | Check progress without pausing | "Show the completed tasks, next task and remaining count." |
 | Stop before more work starts | "Pause and show me what I can test." |
-| Continue in a new session | Start `spec-implementer` again and say "Resume from saved progress." |
+| Continue later | Start `spec-implementer` in a new chat and say "Resume from saved progress." |
 | Change a requirement | "Pause and amend the PRD so blank lines at the end are allowed." Review and approve the change before resuming. |
+
+[Back to contents](#contents)
+
+## Automated mode
+
+This walkthrough adds customer management, search and CSV export to an existing
+project in `C:\projects\customer\MyProject`. You need the
+[Full edition](#install-specforge) and a Git project with at least one commit.
+
+```powershell
+specforge init      # create a separate working folder
+specforge plan      # describe what you want to build
+specforge review    # review and approve the plan
+specforge run       # implement it
+```
+
+> [!IMPORTANT]
+> Copilot workers can edit files but cannot run shell commands in this mode.
+> The runner executes the commands you approve, including generated tests, with
+> your operating-system permissions. A separate Git folder is not a sandbox.
+> Use trusted code and read every command before you confirm.
+
+### Automated step 1: Create the working folder
+
+```powershell
+Set-Location 'C:\projects\customer\MyProject'
+specforge init
+Set-Location ..\MyProject-build
+```
+
+`init` checks your tools, then creates `MyProject-build` next to your project on
+a new branch named `specforge-build`. This is a Git **worktree**: a second
+folder based on your latest commit. Your original folder isn't changed, and
+uncommitted work isn't copied. To choose other names, use
+`specforge init --branch=customers --path=..\MyProject-customers`.
+
+Install your application's dependencies in the new folder if needed. Run all
+the remaining commands there, and don't edit its files during a run.
+
+### Automated step 2: Describe what you want to build
+
+```powershell
+specforge plan "Let users create, view, edit and delete customers, search and filter the list, and export it to CSV. Follow the existing architecture."
+```
+
+Copilot opens with the right agent and instructions. Answer its questions, then
+enter `/exit`. SpecForge checks the draft in `specs/PRD.md` automatically. If it
+reports an error, run `specforge plan` again and paste the message.
+
+### Automated step 3: Review and approve the plan
+
+```powershell
+specforge review
+```
+
+Check the task order, files, commands and recovery actions. Ask for changes, or
+explicitly approve the plan, then enter `/exit`. The reviewer records your
+approval in `specs/PRD.lock.json`.
+
+### Automated step 4: Start the implementation
+
+```powershell
+specforge run
+```
+
+SpecForge shows the approved commands, scope and limits, then asks `Start? [y/N]`.
+After you confirm, it works through the tasks in order. You don't launch
+`spec-implementer` or `spec-task-worker`.
+
+| Option | Effect |
+| --- | --- |
+| `all-remaining` | Default. Continue through every feature and the final checks. |
+| `current-feature` | Stop after the first unfinished feature passes its checks. |
+| `--commit` | Create a local commit per task. By default, changes stay uncommitted. |
+| `--minutes=60` | Time budget for the approved plan. |
+| `--calls=12` | Worker session limit, including test writing and repairs. |
+| `--credits=5` | Copilot AI credit limit **per call**, not a total cost estimate. |
+
+Each new task needs at least two calls, one for tests and one for code, so raise
+the limits for a larger plan **on the first run**:
+
+```powershell
+specforge run --minutes=120 --calls=50
+```
+
+Limits persist for the same approved plan. Resuming doesn't replenish them.
+After a crash, downtime counts against the running deadline.
+
+### Use automated mode in VS Code
+
+The runner is a command-line program, so you run it in VS Code's integrated
+terminal and use the editor to follow the work.
+
+1. Open `MyProject` in VS Code, then open a terminal with **Terminal > New Terminal**.
+2. Run `specforge init`, then open the new folder in its own window:
+
+   ```powershell
+   code ..\MyProject-build
+   ```
+
+3. In the **new window's** terminal, run `specforge plan`, `specforge review` and
+   `specforge run`. Copilot CLI opens inside the terminal for the first two.
+4. Follow the changes in the **Source Control** view. Open a second terminal for
+   `specforge status` or `specforge pause`.
+
+Don't edit or stage files in this window during a run, and turn off extensions
+that change files automatically. The runner stops if it finds edits it didn't expect.
+
+<details>
+<summary>Plan and review in the Chat view instead</summary>
+
+In the `MyProject-build` window, start **spec-prd-writer** in a
+[Copilot chat](#start-an-agent-in-vs-code):
+
+> Create a PRD that is compatible with the local runner in automated mode. Use
+> the README in my `~/.specforge` folder as the reference for the `specforge`
+> block in section 9. I want to export the customer list to CSV.
+
+Run `specforge validate` in the terminal and give any error to the writer. Then
+start **spec-reviewer** in a new chat to approve the plan, and run
+`specforge run` in the terminal.
+
+</details>
+
+### What happens automatically
+
+```mermaid
+flowchart TD
+    plan[Check approved PRD and progress] --> task[Select next task in dependency order]
+    task --> baseline[Check baseline or approved preflight]
+    baseline --> tests[Worker writes tests]
+    tests --> red{Expected failure confirmed?}
+    red -->|No| stop[Stop and report the blocker]
+    red -->|Yes| code[Fresh worker implements or repairs the change]
+    code --> verify{Task and regression checks pass?}
+    verify -->|Retry allowed| code
+    verify -->|Blocked or attempts exhausted| stop
+    verify -->|Yes| save[Save verified task and report progress]
+    save -->|More tasks in feature| task
+    save -->|Feature finished| accept[Run feature acceptance checks]
+    accept -->|Passed, next feature in scope| task
+    accept -->|Passed, scope ends here| idle[Wait for your next run]
+    accept -->|Passed, all features done| final[Run final checks]
+    final -->|Passed| done[Completed]
+    accept -->|Failed| repair{Approved repair available?}
+    final -->|Failed| repair
+    repair -->|Yes| code
+    repair -->|No| stop
+```
+
+The runner can retry an implementation up to **three attempts in total**.
+It stops early on a repeated failure. A known environment issue can trigger
+an approved remedy, but the runner won't invent a missing business decision,
+expand permissions or skip a blocked task. See [Troubleshooting](#troubleshooting)
+if a check fails, the budget runs out or the runner detects unexpected edits.
+
+### Monitor, pause and resume
+
+In a **second terminal**, open the same working folder:
+
+```powershell
+Set-Location 'C:\projects\customer\MyProject-build'
+specforge status
+```
+
+To stop before the next worker starts, run `specforge pause`. When the runner
+has stopped, or after a crash or reboot, continue with:
+
+```powershell
+specforge resume
+```
+
+`resume` keeps the same scope and commit choice. After a crash, first confirm
+the previous worker has exited. The runner doesn't restart itself.
+
+### Review the results
+
+```powershell
+specforge status
+git status --short
+git diff --stat
+```
+
+`completed` means the final checks passed. `idle` means the selected feature
+passed and more work remains. Review the changes, open new files separately
+(`git diff` doesn't show untracked files, but VS Code's Source Control view does) and try the customer workflow yourself.
+Commit what you want to keep on `specforge-build` and merge it through your
+normal review process. SpecForge never pushes or merges.
+
+[Back to contents](#contents)
 
 ## Where your work is saved
 
 Look in the `specs` folder of **your project**, not the SpecForge installation.
-In runner mode, look in the dedicated working folder instead.
+In automated mode, look in the `-build` folder instead.
 
 | File | What it tells you | Who updates it |
 | --- | --- | --- |
@@ -278,151 +546,30 @@ Don't edit the lock or progress file to unblock a task. Changes to the PRD
 invalidate its approval. Ask the reviewer to finalize it again. Keep progress
 local and untracked: it can contain excerpts from command output.
 
-## Local runner
-
-In **automated mode**, follow these steps instead of the guided walkthrough.
-You still use the writer and reviewer. After approval, start the runner
-instead of launching `spec-implementer` yourself.
-
-> [!IMPORTANT]
-> Copilot workers can edit files but cannot run shell commands in runner mode.
-> The runner executes approved commands, including generated tests, with your
-> operating-system permissions. A separate Git folder is not a sandbox.
-> Use trusted code and review every command before approval.
-
-### 1. Prepare a separate working folder
-
-Complete [installation](#install-specforge). Also install [Node.js](https://nodejs.org/)
-24 or a compatible version with `node:sqlite` (22.13+). Start in a Git project
-with at least one commit. Check that the runner exists and Copilot lists both flags:
-
-```powershell
-$runner = Join-Path $forge 'runner\cli.mjs'
-Test-Path $runner
-node --version
-copilot --help | Select-String 'available-tools|max-ai-credits'
-```
-
-If `Test-Path` prints `False`, check `$forge` and make sure your copy includes
-the runner. If either CLI flag is missing, update Copilot CLI or use guided mode.
-A Node.js experimental SQLite warning alone is not a failure.
-
-Create a **worktree**, a second folder containing a separate branch of your
-project. The example creates the branch `specforge-build` and a sibling folder
-named `project-build`. Choose unused names.
-
-```powershell
-git worktree add -b specforge-build ..\project-build HEAD
-Set-Location ..\project-build
-git status --short
-```
-
-Only committed files carry over. Install your project's dependencies here.
-Start with a clean checkout except for the PRD and lock. Keep this folder
-exclusively for the runner, and run all remaining commands from it.
-
-### 2. Create a plan the runner can execute
-
-```powershell
-copilot --add-dir "$forge" --agent spec-prd-writer
-```
-
-> Create a runner-compatible PRD for the CSV import change. Include the
-> `specforge` block in section 9, exact files, test commands, expected
-> results and task dependencies. Use the example in the SpecForge README.
-
-Replace the example feature with yours. Exit Copilot, then check the draft:
-
-```powershell
-node $runner validate
-```
-
-`validate` checks the plan without executing its commands. If it reports an
-error, give the message to the writer. Once validation passes, start the reviewer:
-
-```powershell
-copilot --add-dir "$forge" --agent spec-reviewer
-```
-
-Review the file paths, commands, expected results and any automatic repairs.
-Approve only if they match your intent. Exit Copilot, then inspect the first task:
-
-```powershell
-node $runner next
-```
-
-`next` checks approval and prints the checks, next action and `sha256`, a
-fingerprint of the approved PRD. It doesn't modify progress. For a new plan,
-expect `implement` and the first task ID.
-
-### 3. Start with one feature
-
-Copy the `sha256` value from `next` without quotes. Paste it when prompted:
-
-```powershell
-$approved = Read-Host 'Approved SHA-256'
-node $runner run $approved current-feature
-```
-
-The runner first checks that the project works before any changes. One worker
-writes tests. The runner confirms they fail for the expected reason, then asks
-another worker to implement the change. It checks the edited files, runs the
-tests and reports the remaining task count. Repeated failures, unresolved
-decisions or exhausted limits stop the run.
-
-| Option | Effect |
-| --- | --- |
-| `current-feature` | Stop after the first unfinished feature passes its checks. |
-| `all-remaining` | Continue in order through every remaining feature and final verification. |
-| `--commit` | Create local task commits. Omit it to leave changes uncommitted. Nothing pushes or merges automatically. |
-| `--minutes=60` | Default time budget for the approved plan. |
-| `--calls=12` | Default worker session limit, including test writing and repairs. |
-| `--credits=5` | Default Copilot AI credit limit **per call**, not a total cost estimate. |
-
-For example, to run all remaining features with explicit limits from the outset:
-
-```powershell
-node $runner run $approved all-remaining --minutes=60 --calls=12 --credits=5
-```
-
-Limits persist for the same approved plan. Resuming doesn't replenish them.
-After a crash, downtime counts against the running deadline.
-
-### 4. Check progress, pause or resume
-
-In a second PowerShell terminal, open the same worktree and set `$runner`
-again. Run `status` to inspect progress. Run `pause` only if you want to stop.
-
-```powershell
-node $runner status
-```
-
-```powershell
-node $runner pause
-```
-
-Wait for the original process to stop. In the original terminal, resume with
-the same approval fingerprint and scope. Repeat `--commit` if the interrupted
-task started with it.
-
-```powershell
-node $runner resume $approved current-feature
-```
-
-After a reboot, reopen the worktree, set `$forge` and `$runner` again, and
-use `next` to check the fingerprint before setting `$approved`. Confirm the
-previous worker has exited. The runner doesn't restart itself.
+[Back to contents](#contents)
 
 ## Troubleshooting
 
+### Agents and setup
+
 | What you see | What to do |
 | --- | --- |
-| An agent is missing or outdated | Check your project folder and restart Copilot. Enter `/agent`. Personal copies override project copies, which override `--add-dir`. Update copied files or check `$forge` if using the checkout. |
-| Missing PRD or stale approval | Confirm you're in the project or worktree root. Use the writer for a missing plan or the reviewer for a missing or outdated lock. |
+| No `spec-` agents in VS Code | Choose **Copilot** as the session target, start a new chat, and check the **Agents** tab in **Chat: Open Customizations**. If the list is empty, run `install.ps1` again. |
+| No `spec-` agents in Copilot CLI | Restart `copilot` and enter `/agent`. If they're missing, run `install.ps1` again. |
+| An old version of an agent runs | Look for copies in both `~/.copilot/agents/` and your project's `.github/agents/`. Remove the one you don't want or update both. |
+| You can't select `spec-task-worker` | That's expected. The implementer or runner starts it. |
+| `specforge` isn't recognized | Open a new terminal, or restart VS Code. If it still fails, add the `bin` folder printed by `install.ps1` to your PATH. |
+| Missing PRD or stale approval | Confirm you opened the right folder. Use the writer for a missing plan or the reviewer for a missing or outdated lock. |
+
+### Automated runs
+
+| What you see | What to do |
+| --- | --- |
+| Run from the root of a dedicated linked Git worktree | Run `specforge init` if you haven't, then change to the `-build` folder it created. |
 | Expected one `specforge` block | Use guided mode for a traditional PRD, or ask the writer to prepare a runner plan before approval. |
-| Runner requires a linked worktree | Change to `project-build`, not your original checkout or the SpecForge folder. |
-| `idle` | The selected feature is finished. Review it, then use `run` for the next feature. |
-| `blocked` | Read the reason with `status`. If `specs/progress.json` says `retryable: true`, resolve the prerequisite and run `node $runner resume $approved current-feature --retry`. |
+| No terminal to confirm this plan | In a script or CI, review `specforge next`, then pass its `sha256` as `specforge run --approved=<sha256>`. |
+| `idle` | The selected feature is finished. Review it, then use `specforge run` for the next feature. |
+| `blocked` | Read the reason with `specforge status`. If it shows `"retryable": true`, resolve the prerequisite and run `specforge resume --retry`. Otherwise see the steps below. |
 | Unexpected edits or staged changes | Preserve your changes separately. Compare the checkout with the recorded state before restoring anything. The runner never resets your files. |
 | `completed` | Review the changes and test evidence in the worktree. Commit any outstanding work and integrate the branch yourself. |
 
@@ -430,19 +577,41 @@ previous worker has exited. The runner doesn't restart itself.
 
 1. Preserve partial work separately. If a task is active, restore its pre-task
    files and original Git revision before releasing it. Do not discard unrelated edits.
-2. Run `node $runner release F01-T01`, replacing the example with the active
+2. Run `specforge release F01-T01`, replacing the example with the active
    task ID. This checks the restored files and releases the task for amendment.
    Skip this step if no task is active.
-3. Ask the writer to amend the PRD and increase `revision` on each task whose
-   meaning changed. Validate the draft and approve it with the reviewer again.
-4. Run `next`, review the new fingerprint and start with the new `$approved`
-   value. A new approved plan gets a new budget. The runner rechecks completed
-   work, reopens changed tasks and retires removed tasks.
+3. Run `specforge plan` with the change you need. Ask the writer to increase
+   `revision` on each task whose meaning changed. Then run `specforge review`.
+4. Run `specforge run` and confirm the new plan. It gets a new budget. The
+   runner rechecks completed work, reopens changed tasks and retires removed tasks.
 
-## Runner plan reference
+[Back to contents](#contents)
 
-The writer normally prepares this for you. Use this example to review its
-output. It assumes an existing Node.js project with a passing test suite.
+## Reference
+
+### specforge commands
+
+| Command | What it does |
+| --- | --- |
+| `specforge init [--branch=<name>] [--path=<folder>]` | Create a separate working folder for this project |
+| `specforge plan ["request"]` | Draft or amend the PRD with Copilot, then validate it |
+| `specforge review` | Review and approve the PRD with Copilot |
+| `specforge run [scope] [limits] [--commit]` | Implement the approved plan. See [the options](#automated-step-4-start-the-implementation). |
+| `specforge status` | Show progress without interrupting a run |
+| `specforge pause` | Stop before the next worker starts |
+| `specforge resume [--retry]` | Continue with the saved scope and commit choice |
+| `specforge validate` | Check a draft plan without running its commands |
+| `specforge next` | Show the next action, approved commands and fingerprint |
+| `specforge release <task ID>` | Release an interrupted task before amending the plan |
+
+### Runner plan format
+
+You only need this to check a plan's details. The writer prepares it for you.
+
+<details>
+<summary>Show the specforge block format and rules</summary>
+
+This example assumes an existing Node.js project with a passing test suite.
 The JSON belongs in exactly one `specforge` block in PRD section 9.
 
 ```specforge
@@ -500,16 +669,23 @@ The JSON belongs in exactly one `specforge` block in PRD section 9.
   failure triggers the remedy and one retry per attempt, or once per plan
   outside a worker attempt. No nested remedies or red-test recovery.
 
-## Technical notes
+</details>
+
+### Technical notes
 
 The [runner](runner/cli.mjs) uses the [worker instructions](.github/agents/spec-task-worker.agent.md)
 from its own installation. It locks the worktree during execution and saves
 progress by atomic replacement. The preceding snapshot is `specforge.previous.json`
 in the worktree-specific Git directory. Git-ignored files aren't compared.
+The `specforge` command is a small launcher. From a checkout, `node runner/cli.mjs <command>`
+does the same without installing. Before a first run, the approved PRD's SHA-256
+fingerprint is confirmed interactively or passed with `--approved=`.
 Exit codes: `0` for a successful command, `2` for a newly blocked run, `1` for
 invalid input or execution errors.
 
 To test SpecForge itself, run `node --test` from the **SpecForge checkout**.
-The [offline tests](test/runner.test.mjs) use temporary worktrees and scripted
+The [offline tests](test) need PowerShell 7.4 and use temporary worktrees and scripted
 workers without consuming Copilot credits. [CI](.github/workflows/runner.yml)
 runs them on Windows and Linux.
+
+[Back to contents](#contents)
