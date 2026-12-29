@@ -10,7 +10,7 @@ export function git(...args) {
 export function workspace() {
   requireThat(git('rev-parse', '--show-prefix').trim() === '' &&
     resolve(git('rev-parse', '--git-dir').trim()) !== resolve(git('rev-parse', '--git-common-dir').trim()),
-  'Run from the root of a dedicated linked Git worktree');
+  'Run from the root of a dedicated linked Git worktree. Create one with: specforge init');
   cleanIndex();
   requireThat(lstatSync('specs').isDirectory(), 'Expected a local specs directory');
   for (const path of ['specs/PRD.md', 'specs/PRD.lock.json', 'specs/progress.json']) {

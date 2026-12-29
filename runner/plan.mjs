@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -16,6 +16,7 @@ function list(values, label, empty = false) {
 }
 
 export function loadPlan(draft = false) {
+  requireThat(existsSync('specs/PRD.md'), 'No specs/PRD.md here. Create it with: specforge plan');
   const bytes = readFileSync('specs/PRD.md');
   const source = bytes.toString().replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
   const header = /^---\n([\s\S]*?)\n---$/m.exec(source);
@@ -29,6 +30,7 @@ export function loadPlan(draft = false) {
   requireThat(/^\d+\.\d+$/.test(version), 'Expected a major.minor PRD version');
   const sha256 = digest(bytes);
   if (!draft) {
+    requireThat(existsSync('specs/PRD.lock.json'), 'The PRD is not approved yet. Use: specforge review');
     const lock = JSON.parse(readFileSync('specs/PRD.lock.json', 'utf8'));
     requireThat(field('status') === 'finalized' && lock.version === version &&
       lock.sha256?.toLowerCase() === sha256 && lock.approved_by === 'user' &&
