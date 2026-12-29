@@ -69,6 +69,19 @@ review: done | pending
 open_questions: <IDs or none>
 ```
 
+## Runner contract
+
+For automated projects include exactly one fenced `specforge` JSON block in section 9.
+Use the schema and example in the installed SpecForge README. Keep guided PRDs usable
+without this block. Match active section 7 headings and order exactly. Mark inactive
+headings `[removed]` and omit them from the block. Keep stable IDs. On amendment
+change the task's `revision` whenever its meaning or referenced requirements change.
+Specify exact file paths, separate tests and implementation, the initial behavioral
+failure string, named executable checks and expected output. Map every definition of
+done and acceptance criterion to a check. Use guided mode for manual verification.
+For an absent harness only, designate the first F00 task and specify a runnable
+preflight. Distinguish planned scaffold commands from unsupported factual claims.
+
 ## Ordering rules
 
 - Features are ordered so that every feature depends only on earlier ones (no cycles). Feature `F00` is the foundation: project scaffold, test harness and the exact build/test/lint/run commands, ending in a running "walking skeleton" — unless existing code already provides this (verify and cite it).
@@ -109,7 +122,7 @@ Problem, target users, measurable goals, non-goals.
 
 ## 4. Technical context and decisions
 Stack and architecture. Each decision: source reference, rejected alternative(s), reason.
-**Verification commands** (exact): build, test, lint, run. Mark `UNVERIFIED` until `F00` makes them runnable.
+**Verification commands** (exact): build, test, lint, run. Mark scaffold commands `planned for F00` until the approved bootstrap makes them runnable. Mark other unverified claims `UNVERIFIED`.
 
 ## 5. Non-functional requirements
 `NFR-01 ...` each with a measurable target and how it is verified.

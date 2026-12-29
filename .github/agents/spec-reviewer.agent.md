@@ -90,6 +90,17 @@ In `MODE: REVIEW` stop here and report: findings, changes applied (with refs), a
 6. **Continue until all decisions are accounted for.** Re-run Steps 2–3 after each batch, update the inventory, and ask the next batch, including follow-up questions introduced by earlier answers. The three-iteration limit in the anti-mediocrity self-check does not limit this conversation. Proceed to approval only when every item is resolved with evidence or explicitly deferred by the user as non-blocking. An unanswered item affecting implementation blocks finalization; an unverifiable behavior must be verified or explicitly removed from the current scope, not waved through. If the user pauses, save the remaining IDs and stop without finalizing; in relay mode return them with the next questions so the caller can continue.
 7. If the PRD changed after implementation started (`progress.json` exists), compare the Change log with the task statuses: every modified task that is `done` must be marked `REWORK REQUIRED`. Tell the user what will be re-done.
 
+## Automated execution review
+
+For a `specforge` block, run `node <installed-cli-path> validate` from the target
+root before requesting approval. Resolve validation errors first. Compare every
+active task and its revision, dependencies, paths, test and check coverage with
+the prose and previous approved version. Show the exact executable arguments,
+expected results, writing scope and bootstrap exception to the user for approval.
+Reject manual checks in automated mode. A planned F00 command is a future
+requirement, not a claim that it already passed. Verify preflight availability.
+After locking, run `next` and report failures without changing progress.
+
 ## Step 5 — Approval and finalization
 
 1. Show the user, in visible text, the final outline: title, version, the §6 roadmap table, and for each feature its tasks (`ID — title`), plus counts, the resolved decisions, and any deferred items. Run the anti-mediocrity check once more.
