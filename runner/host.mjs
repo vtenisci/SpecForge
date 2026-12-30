@@ -60,38 +60,3 @@ export function execute(argv, timeout) {
   requireThat(result.status !== null, `Interrupted process: ${argv[0]}`);
   return { code: result.status, output: result.stdout, diagnostic: result.stderr };
 }
-
-export function checkHost() {
-  const help = execute(['copilot', '--help'], 15000);
-  for (const flag of ['--available-tools', '--max-ai-credits', '--deny-tool', '--silent',
-    '--allow-tool', '--disable-builtin-mcps', '--no-custom-instructions', '--stream']) {
-    requireThat(help.code === 0 && help.output.includes(flag), `Unsupported Copilot CLI: ${flag}. Use guided mode.`);
-  }
-}
-
-export function workerArgs(request, credits) {
-  const instructions = readFileSync(new URL('../.github/agents/spec-task-worker.agent.md', import.meta.url), 'utf8');
-  const protocol = instructions.split('## Runner mode')[1]?.split('\n## ')[0];
-  requireThat(protocol, 'Missing compatible runner worker instructions');
-  const paths = request.paths.map(path => {
-    regularPath(path);
-    const absolute = resolve(path);
-    requireThat(!/[*?()[\]{}]/.test(absolute), `Unsupported permission path: ${absolute}`);
-    return `--allow-tool=write(${absolute})`;
-  });
-  return ['copilot', '--silent', '--stream', 'off', '--no-custom-instructions',
-    '--disable-builtin-mcps', '--available-tools', 'view', 'glob', 'rg', 'edit', 'create', 'apply_patch',
-    '--deny-tool=shell', '--deny-tool=write(specs/**)', '--deny-tool=write(.git/**)',
-    ...paths, '--max-ai-credits', String(credits), '-p', `${protocol}\n${JSON.stringify(request)}`];
-}
-
-export function copilot(request, credits, timeout) {
-  const result = execute(workerArgs(request, credits), timeout);
-  requireThat(result.code === 0, `Copilot failed (exit ${result.code}); inspect CLI access and budget`);
-  const report = JSON.parse(result.output);
-  requireThat(report.attempt === request.attempt && report.task === request.task &&
-    report.sha256 === request.sha256 && report.phase === request.phase &&
-    ['READY', 'BLOCKED', 'BLOCKED_PRD', 'FAILED'].includes(report.status) &&
-    typeof report.summary === 'string' && report.summary.trim(), 'Invalid or stale worker report');
-  return report;
-}

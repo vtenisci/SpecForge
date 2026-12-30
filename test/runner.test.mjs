@@ -6,7 +6,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digest, loadPlan, next, reconcile } from '../runner/plan.mjs';
-import { git, workerArgs, workspace } from '../runner/host.mjs';
+import { git, workspace } from '../runner/host.mjs';
+import { tools } from '../runner/tools.mjs';
 import { exclusive, readProgress, release, run } from '../runner/run.mjs';
 
 function fixture(t) {
@@ -81,8 +82,8 @@ test('rejects missing approval, forward edges and invalid paths before dispatch'
 
 test('documented plan validates and next leaves the worktree untouched', t => {
   fixture(t);
-  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-  const contract = readme.match(/```specforge[\s\S]+?```/)[0];
+  const reference = readFileSync(new URL('../docs/runner-plan.md', import.meta.url), 'utf8');
+  const contract = reference.match(/```specforge[\s\S]+?```/)[0];
   const source = `---\nversion: 1.0\nstatus: finalized\n---\n### F01 Parser\nFR-F01-01 AC-F01-01\n#### F01-T01 Parse\n${contract}\n`;
   writeFileSync('specs/PRD.md', source);
   writeFileSync('specs/PRD.lock.json', JSON.stringify({
@@ -119,10 +120,15 @@ test('serializes writers and restricts worker tools to file operations', t => {
   fixture(t);
   const dir = workspace();
   exclusive(dir, () => assert.throws(() => exclusive(dir, () => {}), /locked/));
-  const args = workerArgs({ paths: ['a.txt'] }, 2);
-  assert.ok(args.includes('--deny-tool=shell'));
-  assert.ok(!args.includes('--allow-all-tools'));
-  assert.match(args.at(-1), /Do not claim tests passed/);
+  const copilot = tools.copilot.workerArgs({ paths: ['a.txt'] }, 2);
+  assert.ok(copilot.includes('--deny-tool=shell'));
+  assert.ok(!copilot.includes('--allow-all-tools'));
+  const claude = tools.claude.workerArgs({ paths: ['src/a.txt'] }, 2);
+  assert.ok(claude.includes('--restricted'));
+  assert.equal(claude[claude.indexOf('--tools') + 1], 'Read,Glob,Grep,Edit,Write');
+  assert.deepEqual(claude.slice(claude.indexOf('--allowedTools') + 1, claude.indexOf('--disallowedTools')),
+    ['Edit(/src/a.txt)']);
+  for (const args of [copilot, claude]) assert.match(args.at(-1), /Do not claim tests passed/);
 });
 
 test('repairs a failed implementation, resumes at a feature boundary and commits only on opt-in', t => {

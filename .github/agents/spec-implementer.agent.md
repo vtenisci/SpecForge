@@ -32,7 +32,8 @@ You orchestrate and verify; `spec-task-worker` writes the code. You write only `
 ## Execution mode
 
 For a PRD with a `specforge` block, use the installed `specforge` command described
-in the SpecForge README. Recommend that the user runs `specforge run` in a terminal. If they ask you to run it, ask once for scope, limits and optional local commits.
+in the SpecForge guide. Recommend that the user runs `specforge run` in a terminal.
+If they ask you to run it, ask once for scope, limits and optional local commits.
 Work only in the worktree created by `specforge init`. Show the output of
 `specforge next`, including every approved check. With explicit authorization run
 `specforge run --approved=<sha256>` or `specforge resume`. Never write schema 2

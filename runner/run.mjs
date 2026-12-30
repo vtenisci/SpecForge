@@ -3,7 +3,8 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { digest, loadPlan, next, reconcile, requireThat } from './plan.mjs';
-import { checkHost, cleanIndex, copilot, differences, execute, git, regularPath, snapshot, workspace } from './host.mjs';
+import { cleanIndex, differences, execute, git, regularPath, snapshot, workspace } from './host.mjs';
+import { runWorker, selectedTool } from './tools.mjs';
 
 export const progress = 'specs/progress.json';
 export const readProgress = () => existsSync(progress) ? JSON.parse(readFileSync(progress, 'utf8')) : null;
@@ -53,7 +54,7 @@ export function release(id) {
   });
 }
 
-export function run(options, worker = copilot) {
+export function run(options, worker) {
   const dir = workspace();
   return exclusive(dir, () => {
     const plan = loadPlan();
@@ -89,7 +90,12 @@ export function run(options, worker = copilot) {
       'Workspace changed since checkpoint. Inspect and restore the recorded tree before resuming.');
     if (state.state === 'completed') return state;
     if (state.active) requireThat(state.commit === options.commit, 'Cannot change commit policy mid-task');
-    if (worker === copilot) checkHost();
+    if (!worker) {
+      const tool = selectedTool(dir);
+      tool.check();
+      tool.signedIn();
+      worker = (request, limit, timeout) => runWorker(tool, request, limit, timeout);
+    }
     state.scope = scope;
     state.commit = options.commit;
     state.run ??= randomUUID();

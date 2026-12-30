@@ -72,7 +72,8 @@ open_questions: <IDs or none>
 ## Runner contract
 
 For automated projects include exactly one fenced `specforge` JSON block in section 9.
-Use the schema and example in the installed SpecForge README. Keep guided PRDs usable
+Use the schema and example in `docs/runner-plan.md` of the SpecForge installation
+(by default `~/.specforge/docs/runner-plan.md`). Keep guided PRDs usable
 without this block. Match active section 7 headings and order exactly. Mark inactive
 headings `[removed]` and omit them from the block. Keep stable IDs. On amendment
 change the task's `revision` whenever its meaning or referenced requirements change.

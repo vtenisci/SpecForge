@@ -93,14 +93,15 @@ In `MODE: REVIEW` stop here and report: findings, changes applied (with refs), a
 ## Automated execution review
 
 For a `specforge` block, run `specforge validate` from the target root (or
-`node <SpecForge folder>/runner/cli.mjs validate` if the command is not installed) before requesting approval. Resolve validation errors first. Compare every
+`node <SpecForge folder>/runner/cli.mjs validate` if the command is not installed)
+before requesting approval. Resolve validation errors first. Compare every
 active task and its revision, dependencies, paths, test and check coverage with
 the prose and previous approved version. Show the exact executable arguments,
 expected results, writing scope and bootstrap exception to the user for approval.
 Reject manual checks in automated mode. A planned F00 command is a future
 requirement, not a claim that it already passed. Verify preflight availability.
 After locking, run `specforge next` and report failures without changing progress.
-The next step for the user is to exit Copilot and run `specforge run`, not to
+The next step for the user is to exit GitHub Copilot and run `specforge run`, not to
 select `spec-implementer`.
 
 ## Step 5 — Approval and finalization
